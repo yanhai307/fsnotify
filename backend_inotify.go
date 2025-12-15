@@ -174,7 +174,7 @@ func (w *inotify) Close() error {
 
 func (w *inotify) Add(name string) error { return w.AddWith(name) }
 
-func (w *inotify) AddWith(path string, opts ...addOpt) error {
+func (w *inotify) AddWith(path string, opts ...AddOpt) error {
 	if w.isClosed() {
 		return ErrClosed
 	}
@@ -208,16 +208,16 @@ func (w *inotify) AddWith(path string, opts ...addOpt) error {
 		if with.op.Has(Chmod) {
 			flags |= unix.IN_ATTRIB
 		}
-		if with.op.Has(xUnportableOpen) {
+		if with.op.Has(UnportableOpen) {
 			flags |= unix.IN_OPEN
 		}
-		if with.op.Has(xUnportableRead) {
+		if with.op.Has(UnportableRead) {
 			flags |= unix.IN_ACCESS
 		}
-		if with.op.Has(xUnportableCloseWrite) {
+		if with.op.Has(UnportableCloseWrite) {
 			flags |= unix.IN_CLOSE_WRITE
 		}
-		if with.op.Has(xUnportableCloseRead) {
+		if with.op.Has(UnportableCloseRead) {
 			flags |= unix.IN_CLOSE_NOWRITE
 		}
 		return w.register(path, flags, recurse)
@@ -527,16 +527,16 @@ func (w *inotify) newEvent(name string, mask, cookie uint32) Event {
 		e.Op |= Write
 	}
 	if mask&unix.IN_OPEN == unix.IN_OPEN {
-		e.Op |= xUnportableOpen
+		e.Op |= UnportableOpen
 	}
 	if mask&unix.IN_ACCESS == unix.IN_ACCESS {
-		e.Op |= xUnportableRead
+		e.Op |= UnportableRead
 	}
 	if mask&unix.IN_CLOSE_WRITE == unix.IN_CLOSE_WRITE {
-		e.Op |= xUnportableCloseWrite
+		e.Op |= UnportableCloseWrite
 	}
 	if mask&unix.IN_CLOSE_NOWRITE == unix.IN_CLOSE_NOWRITE {
-		e.Op |= xUnportableCloseRead
+		e.Op |= UnportableCloseRead
 	}
 	if mask&unix.IN_MOVE_SELF == unix.IN_MOVE_SELF || mask&unix.IN_MOVED_FROM == unix.IN_MOVED_FROM {
 		e.Op |= Rename

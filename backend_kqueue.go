@@ -256,7 +256,7 @@ func (w *kqueue) Close() error {
 
 func (w *kqueue) Add(name string) error { return w.AddWith(name) }
 
-func (w *kqueue) AddWith(name string, opts ...addOpt) error {
+func (w *kqueue) AddWith(name string, opts ...AddOpt) error {
 	if debug {
 		fmt.Fprintf(os.Stderr, "FSNOTIFY_DEBUG: %s  AddWith(%q)\n",
 			time.Now().Format("15:04:05.000000000"), name)
@@ -697,8 +697,8 @@ func (w *kqueue) xSupports(op Op) bool {
 	//if runtime.GOOS == "freebsd" {
 	//	return true // Supports everything.
 	//}
-	if op.Has(xUnportableOpen) || op.Has(xUnportableRead) ||
-		op.Has(xUnportableCloseWrite) || op.Has(xUnportableCloseRead) {
+	if op.Has(UnportableOpen) || op.Has(UnportableRead) ||
+		op.Has(UnportableCloseWrite) || op.Has(UnportableCloseRead) {
 		return false
 	}
 	return true

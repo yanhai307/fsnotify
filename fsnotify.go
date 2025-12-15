@@ -201,12 +201,12 @@ const (
 	// File descriptor was opened.
 	//
 	// Only works on Linux and FreeBSD.
-	xUnportableOpen
+	UnportableOpen
 
 	// File was read from.
 	//
 	// Only works on Linux and FreeBSD.
-	xUnportableRead
+	UnportableRead
 
 	// File opened for writing was closed.
 	//
@@ -216,12 +216,12 @@ const (
 	// waiting for Write events to stop. It's also faster (if you're not
 	// listening to Write events): copying a file of a few GB can easily
 	// generate tens of thousands of Write events in a short span of time.
-	xUnportableCloseWrite
+	UnportableCloseWrite
 
 	// File opened for reading was closed.
 	//
-	// Only works on Linux and FreeBSD.
-	xUnportableCloseRead
+	// Only works on Linux.
+	UnportableCloseRead
 )
 
 var (
@@ -320,7 +320,7 @@ func (w *Watcher) Add(path string) error { return w.b.Add(path) }
 //
 //   - [WithBufferSize] sets the buffer size for the Windows backend; no-op on
 //     other platforms. The default is 64K (65536 bytes).
-func (w *Watcher) AddWith(path string, opts ...addOpt) error { return w.b.AddWith(path, opts...) }
+func (w *Watcher) AddWith(path string, opts ...AddOpt) error { return w.b.AddWith(path, opts...) }
 
 // Remove stops monitoring the path for changes.
 //
@@ -346,7 +346,7 @@ func (w *Watcher) WatchList() []string { return w.b.WatchList() }
 //
 // Create, Write, Remove, Rename, and Chmod are always supported. It can only
 // return false for an Op starting with Unportable.
-func (w *Watcher) xSupports(op Op) bool { return w.b.xSupports(op) }
+func (w *Watcher) Supports(op Op) bool { return w.b.xSupports(op) }
 
 func (o Op) String() string {
 	var b strings.Builder
@@ -359,16 +359,16 @@ func (o Op) String() string {
 	if o.Has(Write) {
 		b.WriteString("|WRITE")
 	}
-	if o.Has(xUnportableOpen) {
+	if o.Has(UnportableOpen) {
 		b.WriteString("|OPEN")
 	}
-	if o.Has(xUnportableRead) {
+	if o.Has(UnportableRead) {
 		b.WriteString("|READ")
 	}
-	if o.Has(xUnportableCloseWrite) {
+	if o.Has(UnportableCloseWrite) {
 		b.WriteString("|CLOSE_WRITE")
 	}
-	if o.Has(xUnportableCloseRead) {
+	if o.Has(UnportableCloseRead) {
 		b.WriteString("|CLOSE_READ")
 	}
 	if o.Has(Rename) {
@@ -400,13 +400,13 @@ func (e Event) String() string {
 type (
 	backend interface {
 		Add(string) error
-		AddWith(string, ...addOpt) error
+		AddWith(string, ...AddOpt) error
 		Remove(string) error
 		WatchList() []string
 		Close() error
 		xSupports(Op) bool
 	}
-	addOpt   func(opt *withOpts)
+	AddOpt   func(opt *withOpts)
 	withOpts struct {
 		bufsize    int
 		op         Op
@@ -427,7 +427,7 @@ var defaultOpts = withOpts{
 	op:      Create | Write | Remove | Rename | Chmod,
 }
 
-func getOptions(opts ...addOpt) withOpts {
+func getOptions(opts ...AddOpt) withOpts {
 	with := defaultOpts
 	for _, o := range opts {
 		if o != nil {
@@ -447,7 +447,7 @@ func getOptions(opts ...addOpt) withOpts {
 // you're hitting "queue or buffer overflow" errors ([ErrEventOverflow]).
 //
 // [ReadDirectoryChangesW]: https://learn.microsoft.com/en-gb/windows/win32/api/winbase/nf-winbase-readdirectorychangesw
-func WithBufferSize(bytes int) addOpt {
+func WithBufferSize(bytes int) AddOpt {
 	return func(opt *withOpts) { opt.bufsize = bytes }
 }
 
@@ -465,18 +465,18 @@ func WithBufferSize(bytes int) addOpt {
 //
 // AddWith returns an error when using an unportable operation that's not
 // supported. Use [Watcher.Support] to check for support.
-func withOps(op Op) addOpt {
+func WithOps(op Op) AddOpt {
 	return func(opt *withOpts) { opt.op = op }
 }
 
 // WithNoFollow disables following symlinks, so the symlinks themselves are
 // watched.
-func withNoFollow() addOpt {
+func withNoFollow() AddOpt {
 	return func(opt *withOpts) { opt.noFollow = true }
 }
 
 // "Internal" option for recursive watches on inotify.
-func withCreate() addOpt {
+func withCreate() AddOpt {
 	return func(opt *withOpts) { opt.sendCreate = true }
 }
 

@@ -108,7 +108,7 @@ func (w *readDirChangesW) Close() error {
 
 func (w *readDirChangesW) Add(name string) error { return w.AddWith(name) }
 
-func (w *readDirChangesW) AddWith(name string, opts ...addOpt) error {
+func (w *readDirChangesW) AddWith(name string, opts ...AddOpt) error {
 	if w.isClosed() {
 		return ErrClosed
 	}
@@ -672,8 +672,8 @@ func (w *readDirChangesW) toFSnotifyFlags(action uint32) uint64 {
 }
 
 func (w *readDirChangesW) xSupports(op Op) bool {
-	if op.Has(xUnportableOpen) || op.Has(xUnportableRead) ||
-		op.Has(xUnportableCloseWrite) || op.Has(xUnportableCloseRead) {
+	if op.Has(UnportableOpen) || op.Has(UnportableRead) ||
+		op.Has(UnportableCloseWrite) || op.Has(UnportableCloseRead) {
 		return false
 	}
 	return true
